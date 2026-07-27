@@ -37,6 +37,13 @@ import {
 } from "./page-stream-recorder.js";
 import type { DrawItem, PositionedTextOutput } from "@adt/types";
 import { classifyFontCategoryByName } from "@adt/types";
+import {
+  detectFlipFromCurrentTransformationMatrix,
+  flipImageBufferHorizontal,
+  flipImageBufferVertical,
+  applyFlipsToRasterImages,
+  type ImageFlipTransform,
+} from "./flip-utils.js";
 
 // ============================================================================
 // Types
@@ -834,6 +841,7 @@ async function extractPage(doc: MupdfDocument, pageIndex: number, vectorTextGrou
     hasDuplicateDimensions(rasterImages),
   );
   stampRasterPlacementsFromOps(rasterImages, recorder.ops);
+  applyFlipsToRasterImages(rasterImages, recorder.ops);
 
   // Reuse the StructuredText already built above — no extra pass. Build
   // positioned text at fixed-layout quality (spacing cleanup on) so the data is
@@ -1652,7 +1660,9 @@ async function extractSpreadPage(
   // Rasters: stamp per page so dim-tied images on different pages don't
   // pair across the spread boundary.
   stampRasterPlacementsFromOps(leftRaster, leftRecorder.ops);
+  applyFlipsToRasterImages(leftRaster, leftRecorder.ops);
   stampRasterPlacementsFromOps(rightRaster, rightRecorder.ops);
+  applyFlipsToRasterImages(rightRaster, rightRecorder.ops);
 
   // Reuse the per-page StructuredText already built above — no extra pass.
   const paragraphData = parsePageParagraphsSpread(leftPage, rightPage, leftStext, rightStext, 2, true);
